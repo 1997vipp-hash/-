@@ -1,0 +1,29 @@
+{
+  "name": "threads-automation",
+  "version": "1.0.0",
+  "description": "Threads (Meta Graph API) posting automation",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "post": "tsc -p tsconfig.json && node dist/cli.js",
+    "queue:add": "tsc -p tsconfig.json && node dist/queueAdd.js",
+    "queue:run": "tsc -p tsconfig.json && node dist/queueRunner.js",
+    "schedule": "tsc -p tsconfig.json && node dist/scheduler.js",
+    "token:refresh": "tsc -p tsconfig.json && node dist/refreshToken.js",
+    "token:exchange": "tsc -p tsconfig.json && node dist/exchangeToken.js",
+    "limit": "tsc -p tsconfig.json && node dist/checkLimit.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "node-cron": "^3.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/node-cron": "^3.0.11",
+    "typescript": "^5.7.2"
+  }
+}
