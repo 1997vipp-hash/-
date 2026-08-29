@@ -1,91 +1,53 @@
-# Threads 自動化ツール (Meta Graph API)
+# Threads 自動化ツール (ブラウザ自動操作方式)
 
-Threads公式API (`graph.threads.net`) を使って、テキスト・画像・動画・カルーセル投稿を自動化するNode.js/TypeScript製ツールです。単発投稿、予約投稿キュー、常駐スケジューラの3通りで使えます。
+Playwright(ヘッドレスブラウザ)でThreadsのWeb版を直接操作し、投稿を自動化するNode.js/TypeScript製ツールです。Meta Developerアカウントやアクセストークンは不要で、Threads(Instagram)のログインだけで使えます。
 
 ## 前提条件
 
 - Node.js 20以上
-- Threadsアカウント(プロアカウント推奨。個人アカウントでも投稿権限は取得可能)
-- Meta Developerアカウントとアプリ登録
+- Threadsアカウント(Instagramアカウントでログインします)
+
+## 重要な注意事項
+
+- これは公式APIではなく、Webサイトの画面操作を自動化する方式です。Threads/Instagramの利用規約上、自動操作が制限される可能性があります。個人利用の範囲で、常識的な頻度(過度に高速・大量な投稿を避ける)で使ってください。
+- Threads側のUI変更によって、動作しなくなることがあります(その場合はセレクタの調整が必要です)。
+- ログインIDやパスワードはこのツールのコード・設定ファイルには一切保存しません。後述のとおり、初回だけ手動でログインし、そのセッション(Cookie)だけをローカルに保存します。
 
 ## セットアップ
 
-### 1. Metaアプリの作成とThreads API有効化
-
-1. https://developers.facebook.com/apps で新規アプリを作成(タイプ: 「その他」→「ビジネス」)
-2. アプリのダッシュボードで「製品を追加」→ **Threads API** を追加
-3. 「Threads API設定」で以下の権限(スコープ)を有効化
-   - `threads_basic`
-   - `threads_content_publish`
-   - (返信の管理も行う場合は `threads_manage_replies`、インサイト取得は `threads_read_replies` / `threads_manage_insights` も追加)
-4. アプリ設定から `App ID` / `App Secret` を控え、`.env` の `META_APP_ID` / `META_APP_SECRET` に設定
-
-### 2. 認可コードの取得とアクセストークン交換
-
-1. 以下のURLをブラウザで開き、Threadsアカウントでログイン・許可する(`{app-id}` と `{redirect-uri}` は自分の値に置換):
-
-   ```
-   https://threads.net/oauth/authorize
-     ?client_id={app-id}
-     &redirect_uri={redirect-uri}
-     &scope=threads_basic,threads_content_publish
-     &response_type=code
-   ```
-
-2. リダイレクト先URLのクエリパラメータ `code` を取得
-3. その `code` を使って短命アクセストークンを取得(curlの例):
-
-   ```bash
-   curl -X POST "https://graph.threads.net/oauth/access_token" \
-     -F "client_id={app-id}" \
-     -F "client_secret={app-secret}" \
-     -F "grant_type=authorization_code" \
-     -F "redirect_uri={redirect-uri}" \
-     -F "code={code}"
-   ```
-
-4. 取得した短命トークンを長期トークン(60日間有効)に交換:
-
-   ```bash
-   npm run token:exchange -- <短命トークン>
-   ```
-
-   出力された `access_token` を `.env` の `THREADS_ACCESS_TOKEN` に設定してください。
-
-### 3. Threadsユーザーidの取得
-
-```bash
-curl -s "https://graph.threads.net/v1.0/me?fields=id,username&access_token=<THREADS_ACCESS_TOKEN>"
-```
-
-返ってきた `id` を `.env` の `THREADS_USER_ID` に設定します。
-
-### 4. インストール
-
 ```bash
 npm install
-cp .env.example .env   # 上記で取得した値を書き込む
+```
+
+初回のみ、以下でPlaywrightのブラウザ本体を取得します(未取得の場合):
+
+```bash
+npx playwright install chromium
 ```
 
 ## 使い方
 
-### 単発投稿
+### 1. ログイン(最初の1回だけ)
+
+```bash
+npm run login
+```
+
+実際のブラウザウィンドウが開くので、その画面でThreads(Instagram)に普段通りログインしてください(2段階認証があればそこで入力してOKです)。ログインが完了しフィード画面が表示されると、自動的にセッション情報が `auth/storageState.json` に保存され、ブラウザが閉じます。
+
+このファイルにはログイン状態(Cookie)が入っているため、`.gitignore` 済みで、絶対に他人と共有・コミットしないでください。セッションが切れたら(投稿が失敗するようになったら)もう一度 `npm run login` を実行してください。
+
+### 2. 単発投稿
 
 ```bash
 # テキストのみ
 npm run post -- --text "こんにちは、Threads!"
 
-# 画像付き(image_urlは公開アクセス可能なURLである必要があります)
-npm run post -- --text "キャプション" --image-url "https://example.com/image.jpg"
-
-# 動画付き
-npm run post -- --video-url "https://example.com/video.mp4" --text "キャプション"
-
-# 返信
-npm run post -- --text "返信内容" --reply-to <thread_id>
+# 画像付き(ローカルファイルパスを指定)
+npm run post -- --text "キャプション" --image "./photo.jpg"
 ```
 
-### 予約投稿キュー
+### 3. 予約投稿キュー
 
 投稿をキューに積んでおき、指定時刻が来たら送信します。
 
@@ -96,13 +58,13 @@ npm run queue:add -- --text "朝の投稿" --at "2026-08-28T09:00:00+09:00"
 # 30分後に予約
 npm run queue:add -- --text "リマインド" --in-minutes 30
 
-# 期限が来たキューを1回だけ処理(cronやCIから呼び出す用)
+# 期限が来たキューを1回だけ処理(cronやタスクスケジューラから呼び出す用)
 npm run queue:run
 ```
 
-キューの状態は `queue/state.json` に保存されます(`.gitignore` 済み・機密情報ではないが投稿内容が残るためコミットしない想定)。
+キューの状態は `queue/state.json` に保存されます(`.gitignore` 済み)。
 
-### 常駐スケジューラ
+### 4. 常駐スケジューラ
 
 5分おき(デフォルト)にキューを確認し、期限が来た投稿を自動publishします。
 
@@ -112,26 +74,17 @@ npm run schedule
 
 間隔を変えたい場合は環境変数 `SCHEDULER_CRON` にcron式を設定してください(例: `SCHEDULER_CRON="* * * * *"` で毎分)。
 
-### トークンの更新
+## 動作の様子を見たい場合
 
-長期アクセストークンは60日で失効します。期限切れ前(24時間以上経過後)に更新してください。
+デフォルトではブラウザは裏側(ヘッドレス)で動きます。動作確認したい場合は `.env` に以下を設定すると、実際のブラウザ画面が表示されます。
 
-```bash
-npm run token:refresh
+```
+HEADLESS=false
 ```
 
-出力された新しいトークンを `.env` の `THREADS_ACCESS_TOKEN` に反映します。週次のcronジョブなどで定期実行することを推奨します。
+`.env.example` をコピーして `.env` を作成してください。
 
-### 投稿上限の確認
+## トラブルシューティング
 
-Threads APIには24時間あたりの投稿数制限(デフォルト250件)があります。
-
-```bash
-npm run limit
-```
-
-## 注意事項
-
-- `image_url` / `video_url` はThreads側のサーバーが取得できる公開URLである必要があります(ローカルファイルパスは不可)。
-- カルーセル投稿・動画投稿はサーバー側で非同期処理されるため、コンテナ作成後にpublishまで数秒の待機を挟んでいます(`src/threadsClient.ts` の `sleep` 呼び出し)。処理が長引く場合はコンテナのステータスをポーリングする実装への拡張を検討してください。
-- `.env` はコミットしないでください(`.gitignore` 済み)。
+- **投稿が失敗する / ボタンが見つからないというエラーが出る**: Threads側のUIが更新された可能性があります。`src/browser/postToThreads.ts` 内のセレクタ(`aria-label`やボタン名)を、実際の画面に合わせて調整してください。
+- **ログインセッションが切れた**: `npm run login` を再実行してください。

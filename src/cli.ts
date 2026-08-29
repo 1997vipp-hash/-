@@ -1,4 +1,4 @@
-import { publishPost } from "./threadsClient.js";
+import { publishPost } from "./browser/postToThreads.js";
 import type { PostInput } from "./types.js";
 
 function parseArgs(argv: string[]): PostInput {
@@ -10,14 +10,8 @@ function parseArgs(argv: string[]): PostInput {
       case "--text":
         post.text = next();
         break;
-      case "--image-url":
+      case "--image":
         post.imageUrl = next();
-        break;
-      case "--video-url":
-        post.videoUrl = next();
-        break;
-      case "--reply-to":
-        post.replyToId = next();
         break;
       default:
         console.error(`Unknown argument: ${arg}`);
@@ -30,9 +24,9 @@ function parseArgs(argv: string[]): PostInput {
 function printUsage() {
   console.log(`Usage:
   npm run post -- --text "投稿内容"
-  npm run post -- --text "キャプション" --image-url "https://example.com/image.jpg"
-  npm run post -- --video-url "https://example.com/video.mp4" --text "キャプション"
-  npm run post -- --text "返信" --reply-to <thread_id>
+  npm run post -- --text "キャプション" --image "./photo.jpg"
+
+事前に一度だけ "npm run login" でログインしておく必要があります。
 `);
 }
 
@@ -44,15 +38,15 @@ async function main() {
   }
 
   const post = parseArgs(argv);
-  if (!post.text && !post.imageUrl && !post.videoUrl) {
-    console.error("Must provide at least --text, --image-url, or --video-url.");
+  if (!post.text && !post.imageUrl) {
+    console.error("Must provide at least --text or --image.");
     printUsage();
     process.exit(1);
   }
 
   console.log("Publishing to Threads...");
-  const threadId = await publishPost(post);
-  console.log(`Published successfully. Thread id: ${threadId}`);
+  await publishPost(post);
+  console.log("Published successfully.");
 }
 
 main().catch((err) => {

@@ -1,7 +1,7 @@
 {
   "name": "threads-automation",
   "version": "1.0.0",
-  "description": "Threads (Meta Graph API) posting automation",
+  "description": "Threads posting automation via browser automation (Playwright)",
   "type": "module",
   "private": true,
   "engines": {
@@ -9,17 +9,16 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "login": "tsc -p tsconfig.json && node dist/browser/login.js",
     "post": "tsc -p tsconfig.json && node dist/cli.js",
     "queue:add": "tsc -p tsconfig.json && node dist/queueAdd.js",
     "queue:run": "tsc -p tsconfig.json && node dist/queueRunner.js",
-    "schedule": "tsc -p tsconfig.json && node dist/scheduler.js",
-    "token:refresh": "tsc -p tsconfig.json && node dist/refreshToken.js",
-    "token:exchange": "tsc -p tsconfig.json && node dist/exchangeToken.js",
-    "limit": "tsc -p tsconfig.json && node dist/checkLimit.js"
+    "schedule": "tsc -p tsconfig.json && node dist/scheduler.js"
   },
   "dependencies": {
     "dotenv": "^16.4.5",
-    "node-cron": "^3.0.3"
+    "node-cron": "^3.0.3",
+    "playwright": "^1.49.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",

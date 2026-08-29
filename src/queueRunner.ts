@@ -1,5 +1,5 @@
+import { publishPost } from "./browser/postToThreads.js";
 import { isDue, loadQueue, saveQueue } from "./queueStore.js";
-import { publishPost } from "./threadsClient.js";
 
 /**
  * Scans the queue once for due posts, publishes them, and updates their status.
@@ -18,10 +18,9 @@ export async function runDuePosts(): Promise<void> {
   for (const post of due) {
     try {
       console.log(`Publishing queued post ${post.id}...`);
-      const threadId = await publishPost(post);
+      await publishPost(post);
       post.status = "published";
-      post.publishedThreadId = threadId;
-      console.log(`  -> published as thread ${threadId}`);
+      console.log("  -> published");
     } catch (err) {
       post.status = "failed";
       post.error = err instanceof Error ? err.message : String(err);

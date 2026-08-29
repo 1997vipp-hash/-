@@ -12,14 +12,8 @@ function parseArgs(argv: string[]): { post: PostInput; publishAt: string } {
       case "--text":
         post.text = next();
         break;
-      case "--image-url":
+      case "--image":
         post.imageUrl = next();
-        break;
-      case "--video-url":
-        post.videoUrl = next();
-        break;
-      case "--reply-to":
-        post.replyToId = next();
         break;
       case "--at":
         publishAt = next();
@@ -44,7 +38,7 @@ function parseArgs(argv: string[]): { post: PostInput; publishAt: string } {
 function printUsage() {
   console.log(`Usage:
   npm run queue:add -- --text "投稿内容" --at "2026-08-28T09:00:00+09:00"
-  npm run queue:add -- --text "キャプション" --image-url "https://example.com/a.jpg" --in-minutes 30
+  npm run queue:add -- --text "キャプション" --image "./photo.jpg" --in-minutes 30
 `);
 }
 
@@ -56,8 +50,8 @@ async function main() {
   }
 
   const { post, publishAt } = parseArgs(argv);
-  if (!post.text && !post.imageUrl && !post.videoUrl) {
-    console.error("Must provide at least --text, --image-url, or --video-url.");
+  if (!post.text && !post.imageUrl) {
+    console.error("Must provide at least --text or --image.");
     process.exit(1);
   }
 
